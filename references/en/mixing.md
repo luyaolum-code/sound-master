@@ -19,6 +19,14 @@ Watch at normal speed, then listen without picture. Name a testable issue in one
 - For a global level change, subtract measured loudness from the target. Add that gain to the measured true peak to predict any overrun. Decide whether to adjust dynamics, tame individual peaks or thin the arrangement. Keep a version without limiting.
 - Measure the actual encoded file again after lossy compression. Check loudness, true peak, duration, picture sync, opening and ending. Compare summed stems against the matching reference mix and account for bus processing.
 
+## Review a Foley revision in three passes
+
+1. **Base only**. Locate protected lines, production calls and rhythmic accents. Which gaps need filling?
+2. **Effects only**. Listen for direction, material and distance. Check generated takes for stray voices, hard edits, repeated hits and seams. Play estimated offscreen impacts against the last visible action.
+3. **Full mix**. Loop a moment and switch the effects in and out. If drums mask a bite, try separating the attacks, reducing a competing frequency or dipping the score briefly. If added sound weakens a line or a comic pause, remove the least important layer. Watch the whole gesture again at speed.
+
+The [local comparison page](tools.md) keeps the playhead position. A sample sum check verifies only the file relationship. If the same base is already in the project, add only the missing effects and recheck gain and routing.
+
 ## Preserve editable controls
 
 Keep clip gain, automation, effects and routing in Fairlight when the editor needs to revise them. Offline WAVs work well for previews, sync checks, individual cues and handoff. A package only measures the audio it contains. Review the [Resolve timeline](resolve.md) separately when existing music, production sound or bus processing contributes to the final mix.

@@ -8,6 +8,23 @@ Watch the cut with production sound. Whose perspective guides the scene? Which s
 
 Pick one foreground event per passage. When a character makes a decision, protect the first syllable and the inflection. When a clasp closes in close-up, give the mechanism that instant. If the production recording already conveys the material and force, build on it.
 
+## Restore the scene after replacing a score
+
+1. Listen to the supplied mix and the retained tracks separately. Isolating dialogue can remove contact sounds, room tone and clothing detail. Check for music bleed and cut-off tails. Keep excluded music out of the new soundtrack, including under the dialogue. Prefer a clean VO stem and flag artifacts if separation was necessary.
+2. Watch at speed with music off, then step through uncertain contacts. Log the picture frame from zero, visible or inferred action, foreground, material, direction, keep/rebuild/leave quiet, source attack and track. Follow continuous motion across cuts. A doorway may already be open. An overhead cut to a tray gives no evidence of a set-down.
+3. Start with suitable supplied or licensed recordings. For a missing sound, specify source, action, force, distance, space and handles. Leave gaps between variations. Audition each take and reject unwanted speech, music, extra impacts and mismatched textures. Keep dry one-shots, sustained textures and room tone separate.
+4. Let one attack establish contact. Add body, surface detail, bass and decay only where they help. Listen in pairs for cancellation, double hits and exaggerated weight. In a montage, choose changes of material and story beats. Leave space between clusters of detail.
+
+| Picture evidence | Spotting decision | Listen for |
+| --- | --- | --- |
+| Cart passes left to right, then cuts overhead | Introduce the wheels offscreen and center the balance as the cart passes. Separate glass chatter from heels. Keep wheel speed continuous as the detail comes closer. | Is the direction clear with eyes closed? Is there an unexplained bump? |
+| Claw picks up fruit | Match the button, catch and motor to the finger, clamp and lift. Add a soft release as the fruit clears the pile. | Can we hear both metal and fruit? |
+| Bubbles and food in close-up | Separate the water body, single pops and fine fizz. Stagger soft compression, a crisp break and the wet tail of a bite. | Is the line intelligible? Did the drums hide the bite? |
+| An object drops out of frame | Protect the end of the spoken direction. Infer impact time and position from the trajectory. Mark it as an offscreen estimate and keep it movable. | Can the impact and the next downbeat both register? |
+| The action stops on a look | Pull the continuous effects back to room tone, a small prop sound or intentional silence. | Does the comic pause still work? |
+
+Useful groups include room tone, body Foley, props, food and water, motion and machines. Split or combine them according to the revisions an editor needs. Keep VO, production calls and score independently adjustable. See [cue sheets](tools.md) for moving balance and sync, then [mix review](mixing.md).
+
 ## Four edits worth trying
 
 | Scene | Listen for | Try this edit |

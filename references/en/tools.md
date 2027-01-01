@@ -30,18 +30,19 @@ Check `$LASTEXITCODE` after each command. Investigate any nonzero value. Use a n
 
 ## Render from a cue sheet
 
-This five-second example uses 25 fps. Assume the buckle locks 0.36 s into the source recording. Trim 0.16 s from the head and place the cue at frame 45. The lock lands on frame 50, exactly two seconds in, while the ambience dips by 4 dB. Replace the filenames and timings with your own measurements. Save this as `cues.json` in UTF-8.
+This five-second example uses 25 fps. The buckle locks 0.36 s into the source. Place the cue at frame 45 and target frame 50. The renderer trims 0.16 s from the head so the lock lands two seconds in, while the ambience dips by 4 dB. Replace the filenames and timings with your own measurements. Save this as `cues.json` in UTF-8.
 
 ```json
 {
   "fps": "25",
   "frames": 125,
   "ceiling_dbtp": -1,
+  "fx_tracks": ["Foley"],
   "cues": [
     {"track":"Ambience","file":"media/snowfield.wav","start":0,"frames":125,"gain_db":-8,
      "fade_in_ms":60,"fade_out_ms":220,"envelope_db":[[0,0],[45,0],[49,-4],[53,-4],[62,0]]},
     {"track":"Foley","file":"media/buckle.wav","start":45,"frames":22,
-     "source_s":0.16,"gain_db":-2,"fade_out_ms":65,"label":"Buckle locks on frame 50"}
+     "anchor_s":0.36,"hit_frame":50,"gain_db":-2,"fade_out_ms":65,"label":"Buckle locks on frame 50"}
   ]
 }
 ```
@@ -62,9 +63,24 @@ The second command runs offline and leaves Resolve untouched.
 | `stream`, `source_s`, `pad` | Stream index and source in seconds both default to zero. Leave enough source audio. A shortfall over one sample fails unless `"pad": true` allows trailing silence. No automatic looping. Output is stereo, so preserve surround channels or separate microphones in a dedicated workflow. |
 | `tempo`, `highpass_hz`, `lowpass_hz`, `eq` | Rubber Band changes speed while preserving pitch. For example, 1.02 plays 2% faster. Edit at phrase boundaries first and recheck attacks after stretching. Each EQ entry gives frequency in Hz, Q and gain in dB, as in `"eq":[[2000,1,-2]]`. |
 | `gain_db`, `pan` | Gain defaults to 0 dB. Balance ranges from −1 to 1. Negative values attenuate the right channel. |
+| `anchor_s`, `hit_frame` | Use this pair in place of `source_s`. Measure the event in seconds from the source file start. Target a whole frame from package zero inside the cue. Keep `start` and `frames`. The renderer derives the trim on the 48 kHz clock. For insufficient lead-in, move the cue start toward the hit and check its end. Stretch first and remeasure if changing tempo. Check the resulting transient after decoding, resampling and filtering. |
+| `pan_points` | Use instead of fixed `pan`. For a cart passing center at cue frame 15, use `[[0,-0.7],[15,0],[30,0.65]]`. Balance interpolates linearly between increasing cue-relative integer frames and holds the endpoints. Treat distance separately with level, tone and space. The balance is baked into the WAV. |
+| `fx_tracks` | Optional top-level list of original track names. Includes their overlapping lanes. Leave at least one other group for the base. Omit for an effects-only plan where `mix.wav` already contains only effects. |
 | `fade_in_ms`, `fade_out_ms` | Linear amplitude fades default to zero. Crossfade by overlapping two cues and fading each appropriately. Listen for a bump or dip where they meet. |
 | `envelope_db` | Use increasing pairs of cue-relative integer frame and extra gain in dB. Gain interpolates linearly in dB and holds the nearest endpoint beyond the first or last key. Use it to make room for dialogue or an action. |
 | `ceiling_dbtp` | Set once at the plan level. The internal mix ceiling defaults to −1 dBTP. Clip and stem sample peaks and the combined true peak determine a shared attenuation with a small safety margin. Quiet mixes receive no automatic boost. Check `common_trim_db` and `mix_meter`. Measure stem true peaks, later mixes and encoded outputs separately. |
+
+## Compare at the same playhead
+
+The example above ducks the ambience in both versions, so switching adds or removes the buckle. To hear the effect of the duck alone, run `demo`. It holds the buckle constant.
+
+```powershell
+$p = './sound_01'
+& $sound compare "$p/review/base.wav" "$p/mix.wav" "$p/compare.html" --fx "$p/review/fx.wav" --cue 1.5 'Buckle' --cue 2.6 'Tail'
+& $sound resolve "$p/fx_manifest.json" --mode clips
+```
+
+Open the local HTML and press 1, 2 or 3 for the base, full mix or isolated effects at the current position. Space toggles playback. Arrow keys skip a second. Repeat `--cue SECONDS LABEL` to start loopable sections. Supply any two aligned, equal-duration PCM WAVs and omit `--fx` for a two-way comparison. Use `--lang zh` for Chinese. Keep the page and WAVs on the same drive in their original relative locations. The page references the recordings in place. Use the browser for listening and verify exact sync separately.
 
 ## Hand off the package
 
@@ -76,6 +92,8 @@ Use a new output directory. Audio is 48 kHz, 24-bit stereo PCM WAV. Reserve disk
 | `clips/` | Trimmed individual sounds. Overlapping cues in one group receive separate lanes. |
 | `stems/` | One full-length track per group, all starting together, with overlaps summed. |
 | `manifest.json` | Placement data for the Resolve script and mix measurements. |
+| `review/base.wav`, `review/fx.wav` | With `fx_tracks`, these use the same trim as the mix. The manifest records the maximum absolute error between their sum and the mix in `review.max_sum_error_lsb`. A difference over two 24-bit PCM units stops the render. |
+| `fx_manifest.json` | With `fx_tracks`, this targets only FX clips or FX stems. Use it instead of the full manifest if the original base tracks are already present. Check existing gain and buses against the preview, especially if `common_trim_db` is nonzero. |
 | `cues.csv` | In and out frames, source in, padding and labels for editorial review. |
 | `recipe.json` | Processing settings and absolute source paths. Check paths before sharing externally. |
 
