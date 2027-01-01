@@ -1,4 +1,4 @@
 interface:
   display_name: "Sound Master · 声音大师 沈律"
-  short_description: "Film scoring, Foley and Resolve audio · 影视配乐、拟音与分轨交付"
-  default_prompt: "Use $sound-master to review this cut and suggest one timed audio edit. 请用沈律审听剪辑，给出带时间点的声音建议。"
+  short_description: "Scoring, Foley, A/B review and Resolve · 配乐、拟音、对比试听与分轨"
+  default_prompt: "Use $sound-master to spot missing Foley and suggest timed edits. 请用沈律找出画面中缺失的声音，给出拟音落点和取舍。"
