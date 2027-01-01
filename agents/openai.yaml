@@ -1,4 +1,4 @@
 interface:
-  display_name: "声音大师 · 沈律"
-  short_description: "为广告和影视剪辑创作配乐、拟音与环境声，按剪点分轨混音并衔接达芬奇"
-  default_prompt: "请用 $sound-master 沈律审听这条片，找出最影响情绪的声音接点，给出具体帧位和可试听的修改方案，先保留原工程。"
+  display_name: "Sound Master · 声音大师 沈律"
+  short_description: "Film scoring, Foley and Resolve audio · 影视配乐、拟音与分轨交付"
+  default_prompt: "Use $sound-master to review this cut and suggest one timed audio edit. 请用沈律审听剪辑，给出带时间点的声音建议。"
