@@ -8,6 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import audio
+import compare
 from render import render, save_json
 
 SR, FPS = audio.SR, 25
@@ -69,17 +70,20 @@ def main(folder):
     fixtures(folder)
     room = dict(track="Room", file="room.wav", start=0, frames=125,
                 fade_in_ms=60, fade_out_ms=120)
-    # 44 frames + (0.250 s - 0.010 s) of lead-in = frame 50.
-    latch = dict(track="Latch", file="latch.wav", start=44, frames=12, source_s=0.010)
+    # Keep the measured attack on frame 50. The renderer derives the 10 ms trim.
+    latch = dict(track="Latch", file="latch.wav", start=44, frames=12, anchor_s=.25, hit_frame=50)
     for version in ("baseline", "ducked"):
         if version == "ducked":
             room["envelope_db"] = [[46, 0], [49, -4.5], [51, -4.5], [57, 0]]
         plan = folder / (version + ".json")
-        save_json(plan, dict(fps=FPS, frames=125, cues=[room, latch]))
+        save_json(plan, dict(fps=FPS, frames=125, cues=[room, latch], fx_tracks=["Latch"]))
         render(plan, folder / version)
     verify(folder)
+    compare.build(folder / "baseline/mix.wav", folder / "ducked/mix.wav", folder / "compare.html",
+                  fx=folder / "ducked/review/fx.wav", cue=[(1.5, "Latch · 扣合"), (2.6, "Tail · 余音")],
+                  title="Frame 50 · 第 50 帧")
     print("Verified frame 50 at 2.000 s (sample 96000). The room dips by 4.5 dB.")
-    print(f"Compare baseline/mix.wav and ducked/mix.wav in {folder}")
+    print(f"Open {folder / 'compare.html'} to switch between A, B and the isolated latch.")
 
 
 if __name__ == "__main__":
