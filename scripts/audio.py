@@ -24,7 +24,11 @@ def ffmpeg():
     local = sorted(folder.glob("ffmpeg*.exe"))
     exe = str(local[-1]) if local else shutil.which("ffmpeg")
     if not exe:
-        raise RuntimeError("找不到 FFmpeg，请检查 SHENLV_FFMPEG 或本地运行目录。")
+        try:
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+        except (ImportError, RuntimeError) as exc:
+            raise RuntimeError("FFmpeg missing. Run setup.ps1 or set SHENLV_FFMPEG. 找不到 FFmpeg。") from exc
     return exe
 
 
@@ -128,20 +132,20 @@ def doctor():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="沈律 · 声音分析与分轨制作。另有 sound.ps1 resolve 和 separate。")
+    parser = argparse.ArgumentParser(description="Sound Master · 声音大师。sound.ps1 also supports demo, resolve, separate.")
     cmds = parser.add_subparsers(dest="action", required=True)
-    cmds.add_parser("doctor", help="只检查本地处理工具")
-    probe = cmds.add_parser("inspect", help="读取本地音频或视频中的一条音频流")
+    cmds.add_parser("doctor", help="Check dependencies · 检查本机音频工具")
+    probe = cmds.add_parser("inspect", help="Measure one audio stream · 分析音频或视频")
     probe.add_argument("file", type=Path)
-    probe.add_argument("--stream", type=int, default=0, help="音频流从 0 起")
-    probe.add_argument("--start", type=float, default=0, help="起点秒数")
-    probe.add_argument("--seconds", type=float, help="截取时长，默认测量至结尾")
-    probe.add_argument("--fps", help="同时输出相对于分析起点的整数帧号")
+    probe.add_argument("--stream", type=int, default=0, help="Audio stream, zero-based · 音频流从 0 起")
+    probe.add_argument("--start", type=float, default=0, help="Start in seconds · 起点秒数")
+    probe.add_argument("--seconds", type=float, help="Duration in seconds · 截取时长，默认到结尾")
+    probe.add_argument("--fps", help="Frame rate for relative frame numbers · 输出相对帧号")
     probe.add_argument("--no-rhythm", action="store_true")
-    probe.add_argument("--out", type=Path, help="新建 JSON，避免打印长列表")
-    make = cmds.add_parser("render", help="按剪辑单生成 WAV 分轨包和试听总混")
+    probe.add_argument("--out", type=Path, help="Write a new JSON file · 新建 JSON 文件")
+    make = cmds.add_parser("render", help="Render a mix, clips and stems · 分轨与试听总混")
     make.add_argument("plan", type=Path)
-    make.add_argument("out", type=Path, help="尚未存在的输出目录")
+    make.add_argument("out", type=Path, help="New output directory · 新建输出目录")
     args = parser.parse_args()
     if args.action == "render":
         from render import render

@@ -184,11 +184,11 @@ def apply_plan(manager, project, source, info, copy_name, tracks):
 
 
 def main():
-    p = argparse.ArgumentParser(description="默认离线预检声音包，只有 --live --apply 才写入副本。",
+    p = argparse.ArgumentParser(description="Offline preflight by default. 只有 --live --apply 才写入副本。",
                                 allow_abbrev=False)
     p.add_argument("manifest", nargs="?")
     p.add_argument("--mode", choices=("clips", "stems"), default="clips")
-    p.add_argument("--offset", type=int, default=0, help="离时间线首帧的整帧偏移")
+    p.add_argument("--offset", type=int, default=0, help="Frames from timeline start · 离时间线首帧的偏移")
     for flag in ("inspect", "live", "apply"):
         p.add_argument("--" + flag, action="store_true")
     for key in ("project", "timeline", "timeline-id", "copy"):

@@ -169,9 +169,9 @@ def run(src, out, device):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="用本地 Hybrid Demucs 将用户提供的音乐分成四轨")
+    parser = argparse.ArgumentParser(description="Separate music into four stems with Hybrid Demucs · 本地四轨分离")
     parser.add_argument("input", type=Path)
-    parser.add_argument("--out", type=Path, required=True, help="尚不存在的输出目录")
+    parser.add_argument("--out", type=Path, required=True, help="New output directory · 新建输出目录")
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     args = parser.parse_args()
     try:
