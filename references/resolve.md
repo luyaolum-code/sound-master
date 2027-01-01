@@ -1,11 +1,13 @@
 # 将声音包放入 DaVinci Resolve
 
+[English](en/resolve.md) · [返回首页](../README.zh-CN.md)
+
 适用于本机 Windows 的 Resolve 脚本接口。先看用户要听样、审片，还是确实要进工程。只要方案、试听或分轨文件时停在文件交付。下列示例用 PowerShell，`$package` 指向本次渲染生成的 manifest.json。工程操作前把声音包放在可长期保留的目录，媒体池会引用原路径。
 
 ## 先核对声音包和目标
 
 ```powershell
-$sound = "$HOME/.codex/skills/sound-master/scripts/sound.ps1"
+$sound = "$HOME/.agents/skills/sound-master/scripts/sound.ps1"
 & $sound resolve $package --mode clips
 & $sound resolve --inspect
 ```

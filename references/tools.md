@@ -1,9 +1,11 @@
 # 本机分析与分轨工具
 
-在 PowerShell 中使用以下入口。优先使用配置的 Python 或已激活的虚拟环境，音频处理使用本机的 NumPy 和 FFmpeg。可选的本地运行目录由 `SHENLV_RUNTIME` 指定，默认 `~/.cache/sound-master`。先在项目工作目录准备新版本的输入和输出位置，别把素材交付到技能目录。遇路径变化可用进程级环境变量 `SHENLV_PYTHON`、`SHENLV_FFMPEG` 指定完整程序路径。每条命令检查 `$LASTEXITCODE`，非零先看错误。
+[English](en/tools.md) · [返回首页](../README.zh-CN.md)
+
+在 PowerShell 中使用以下入口。在仓库根目录运行 `./setup.ps1` 后，启动脚本会自动使用项目的 `.venv`。也可用 `SHENLV_PYTHON` 指定其他解释器。音频处理使用本机的 NumPy 和 FFmpeg。可选的本地运行目录由 `SHENLV_RUNTIME` 指定，默认 `~/.cache/sound-master`。先在项目工作目录准备新版本的输入和输出位置，别把素材交付到技能目录。遇路径变化可用进程级环境变量 `SHENLV_PYTHON`、`SHENLV_FFMPEG` 指定完整程序路径。每条命令检查 `$LASTEXITCODE`，非零先看错误。
 
 ```powershell
-$sound = "$HOME/.codex/skills/sound-master/scripts/sound.ps1"
+$sound = "$HOME/.agents/skills/sound-master/scripts/sound.ps1"
 & $sound doctor
 & $sound inspect '.\音乐.wav' --fps 25 --out '.\拍点.json'
 & $sound inspect '.\粗剪.mov' --stream 0 --start 12.5 --seconds 8 --no-rhythm
