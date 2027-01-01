@@ -18,6 +18,9 @@ models/
 *.drt
 *.f32
 manifest.json
+fx_manifest.json
+compare.html
+!scripts/compare.html
 recipe.json
 separation.json
 cues.csv

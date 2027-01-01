@@ -14,19 +14,25 @@ Respond in the user’s language. For English requests, use the matching guide b
 | Task | English guidance |
 | --- | --- |
 | Score a cut or restructure a supplied track | [Scoring and music edits](references/en/scoring.md) |
-| Design Foley, ambience or a transition | [Perspective and Foley](references/en/design.md) |
+| Rebuild missing sound after replacing music, spot Foley or design transitions | [Action, perspective and Foley](references/en/design.md) |
 | Check dialogue, space or loudness | [Mix review](references/en/mixing.md) |
-| Find beats or render a frame-based cue sheet | [Audio tools](references/en/tools.md) |
+| Align a transient, automate stereo balance, make an FX-only package or compare mixes | [Audio tools](references/en/tools.md) |
 | Split an existing recording into four stems | [Separation](references/en/separate.md) |
 | Validate a package or place audio in Resolve | [Resolve](references/en/resolve.md) |
 
 For reviews, leave files and projects unchanged. For new audio, use the installed Sound skill when available and follow its current generation, review and delivery instructions. Keep dialogue, sound effects, ambience and score separately editable. Verify the audible transient against the picture. Report which checks were measured, heard, or still pending. Only write to Resolve when the user asks for edits, after confirming the target and preserving the source timeline.
 
+## When the score changes · 替换配乐时
+
+For a finished soundtrack, check what disappeared with the old mix. Spot the cut once without music. Protect requested speech, rebuild missing action and room sound, and mark intentional silences and inferred offscreen hits. Check effects alone and in context. For music-only work, keep the deliverable music-only and flag important gaps. For a Resolve edit, verify and save the copy in the project. Export video only on request.
+
+委托整片声音时，先查旧混音撤掉后还剩什么。关掉配乐按画面找缺口，保留指定的人声，补回关键动作和空间，标清刻意留白及画外推定。分别听纯音效和完整混音。若只要音乐，就交付音乐，并提醒会丢失的关键声音。委托达芬奇改版时，核对并保存工程中的副本。仅在明确要求时导出视频。
+
 ## 按委托选工作
 
 - **审听或出方案**。保持原状，先听有画面的上下文，再检查单轨。说清最影响观感的一处及应保留的一处，给出时间位置、原因和优先试法。只有脚本、截图或素材表时标明是假设，区分听到的、测出的、推断的和建议新增的。用户只问一个接点就聚焦该处。
 - **原创配乐或重剪音乐**。读[配乐与音乐重剪](references/scoring.md)。按时长、旁白和动作倒推乐句。使用用户提供或可授权访问的素材做剪接、缩编和分离。提到参考作品时先提取速度、密度、音色与叙事功能，创作独立旋律。要拆成鼓、贝斯、人声与其余乐器时读[四轨分离](references/separate.md)。
-- **动作拟音、环境、转场、品牌声音**。读[动作与空间](references/design.md)。把关键接触、延续、空间尾音分开设计。同期声能表达的先用同期声。要单个音效就交付单个音效，留出可剪的头尾。
+- **动作拟音、环境、转场、品牌声音**。读[动作与空间](references/design.md)。按画面标注声音落点，优先保留合适的同期。把关键接触、受力与尾音分开设计。要单个音效就交付单个音效，留出可剪的头尾。需要按实测起音对帧、移动声像、只追加音效或制作 A/B 试听页时，读[本机音频工具](references/tools.md)。
 - **生成新素材**。在配有 Sound 的环境中使用 `audiogen:generate-audio`（Sound）并按其最新技能说明执行。原创器乐、环境和拟音用 `generate_audio`，新旁白先读它的声音指南，人声干声单独处理。分段生成参考其 settings 和 continuations，保留原始输出和续写资料，按其规则审听和交付。只给方案时无需调用生成。未连接 Sound 时说明限制，仍可完成声音方案与本地素材处理。音乐、环境、动作各自出文件，避免把需要分别编辑的内容锁进同一录音。生成时描述的秒数是目标，实际音频要复核。
 - **分析、精剪、出分轨**。读[本机音频工具](references/tools.md)。本地脚本可测节拍和响度，按帧位装配用户素材或生成的 WAV，输出独立片段、对齐整轨和总混。它们不能替代音乐生成或实际听辨。涉及降噪、压混、对白或交付质检时读[混音与复听](references/mixing.md)。
 - **进达芬奇工程**。读[Resolve 预检与落轨](references/resolve.md)。只在用户要实际改版时写入。先核准活动工程、原时间线、起点和帧率，在命名明确的副本追加声音，回读后带画面复听。保留原时间线。若用户要原生可调的 Fairlight 自动化，另做相应工程操作，区别于处理已写进 WAV 的分轨。

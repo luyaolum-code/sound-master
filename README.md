@@ -3,6 +3,7 @@
 <p align="center">
   <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; / &nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#listen-at-frame-50">A/B demo</a> &nbsp;·&nbsp;
+  <a href="https://github.com/luyaolum-code/sound-master/archive/refs/heads/main.zip">Download main</a> &nbsp;·&nbsp;
   <a href="https://github.com/luyaolum-code/sound-master/releases">Releases</a> &nbsp;·&nbsp; <a href="LICENSE">MIT</a>
 </p>
 
@@ -11,7 +12,13 @@
 **Plan a score, sync Foley to picture, and hand off editable audio to DaVinci Resolve.** Sound Master combines an English and Chinese editing guide with local tools for beat detection, loudness measurement and multitrack rendering.
 
 > **Try it in Codex**<br>
-> $sound-master — Keep the skier’s breathing audible. Let the ski edge hit the snow before the drums return. Give me the cue points, a listening mix and separate tracks. Leave the timeline alone.
+> $sound-master — I replaced the music and lost the sounds on set. Keep the voice and new score. Follow the cart across the room, sync the latch and leave space for the actor’s reaction. Let me compare the mix with and without effects. Give me just the missing sounds for Resolve.
+
+## Rebuild the sounds behind a cut
+
+Start with [the picture and the retained audio](references/en/design.md). Mark visible contact and inferred offscreen hits separately. Use [a cue sheet](references/en/tools.md) to align a measured attack to a picture frame and move stereo balance with the action. Choose effects groups with `fx_tracks` to get an isolated FX mix, a matching base and an effects-only placement list.
+
+Open the local comparison page to hear the difference. Press **1** for A, **2** for B or **3** for FX. Loop the action with the playhead in place. To preserve an existing VO and score, use `fx_manifest.json` for [Resolve placement](references/en/resolve.md). The workflow keeps the source timeline and can save the checked copy without rendering video.
 
 ## Listen at frame 50
 
@@ -38,7 +45,7 @@ Set-Location -LiteralPath $skill
 ./scripts/sound.ps1 demo "$HOME/sound-demo"
 ```
 
-Choose a new output folder for each run. Open `$HOME/sound-demo` to compare the WAVs and read `verification.json`. To select a specific Python, run `./setup.ps1 -Python '<path to python.exe>'`. If you already have this skill, keep one installation and preserve your local changes before updating.
+Choose a new output folder for each run. Open `$HOME/sound-demo/compare.html` for the interactive demo and read `verification.json` for the sync measurements. To select a specific Python, run `./setup.ps1 -Python '<path to python.exe>'`. If you already have this skill, keep one installation and preserve your local changes before updating.
 
 Use `$sound-master` in Codex. If it does not appear, restart Codex and check the [skill discovery paths](https://developers.openai.com/codex/skills/). The [editing guides](#field-guides) work without the Python setup.
 
@@ -59,6 +66,15 @@ Run these commands from the skill directory. Replace the example paths with your
 | `stems/` | Align every stem at the same start. Play these **or** the clips to avoid doubling. |
 | `cues.csv` · `manifest.json` | Review source in-points, timeline positions and measured mix levels. |
 | `recipe.json` | Revise and re-render locally. Check absolute media paths before sharing. |
+| `review/` · `fx_manifest.json` | With `fx_tracks`, compare the base, full mix and effects, then add only the missing groups. |
+
+For a plan with `fx_tracks`, run the following from the same directory. The page references the WAVs by relative path. Keep them together on the same drive.
+
+```powershell
+$p = './mix-01'
+./scripts/sound.ps1 compare "$p/review/base.wav" "$p/mix.wav" "$p/compare.html" --fx "$p/review/fx.wav" --cue 1.5 'Latch'
+./scripts/sound.ps1 resolve "$p/fx_manifest.json" --mode clips
+```
 
 ## Field guides
 
@@ -79,6 +95,6 @@ Run these commands from the skill directory. Replace the example paths with your
 
 ## Verification and license
 
-Run `./.venv/Scripts/python.exe -m unittest discover -s tests` for the beat detector and simulated Resolve tests. Use `./scripts/sound.ps1 doctor` to check FFmpeg and its filters. Verify audio placement on the actual project before delivery.
+Run `./.venv/Scripts/python.exe -m unittest discover -s tests` for beat detection, transient sync, moving balance, FX packages, player generation and simulated Resolve placement. Use `./scripts/sound.ps1 doctor` to check FFmpeg and its filters. Verify audio placement on the actual project before delivery.
 
 [MIT License](LICENSE) · © 2027 luyaolum-code. Third-party tools and model weights retain their own licenses.

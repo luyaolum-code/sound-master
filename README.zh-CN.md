@@ -3,7 +3,8 @@
 <p align="center">
   <a href="README.md">English</a> &nbsp;·&nbsp; <strong>简体中文</strong> &nbsp; / &nbsp;
   <a href="#快速安装">快速安装</a> &nbsp;·&nbsp; <a href="#听听第-50-帧">试听对比</a> &nbsp;·&nbsp;
-  <a href="https://github.com/luyaolum-code/sound-master/releases">下载版本</a> &nbsp;·&nbsp; <a href="LICENSE">MIT</a>
+  <a href="https://github.com/luyaolum-code/sound-master/archive/refs/heads/main.zip">下载主分支</a> &nbsp;·&nbsp;
+  <a href="https://github.com/luyaolum-code/sound-master/releases">历史版本</a> &nbsp;·&nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 # 声音大师 · 沈律
@@ -11,7 +12,13 @@
 **跟着画面设计配乐，把拟音对准动作，再把可以单独调整的声音交给达芬奇。** 这是一个支持中英文的 Codex 技能，提供影视声音设计指南，以及节拍分析、响度测量和分轨渲染工具。
 
 > **在 Codex 里试试**<br>
-> $sound-master 沈律，滑雪这段保留人物呼吸。让观众先听清板刃切雪，再让鼓点回来。给我声音落点、试听总混和独立音轨，先别改时间线。
+> $sound-master 沈律，换完配乐以后现场声没了。保留旁白和新音乐，让推车声跟着画面走，卡扣对准动作，最后的表情留一点安静。给我对比试听，达芬奇里只补缺失的音效。
+
+## 换完音乐，怎样补回现场声
+
+先[对照画面和保留轨](references/design.md)，把可见动作与推定的画外落点分开标记。用[声音剪辑单](references/tools.md)把录音里的实际起音对准目标帧，让声像跟随运动。通过 `fx_tracks` 选出音效分组，可同时得到纯音效、基础声和单独的音效落轨清单。
+
+在本地对照页按 **1** 听 A 版，按 **2** 听 B 版，按 **3** 只听音效。同一动作可以循环比较。时间线里已有旁白和配乐时，用 `fx_manifest.json` [只追加音效](references/resolve.md)。保留原时间线，核对副本后可以直接保存工程，不自动导出视频。
 
 ## 听听第 50 帧
 
@@ -38,7 +45,7 @@ Set-Location -LiteralPath $skill
 ./scripts/sound.ps1 demo "$HOME/sound-demo"
 ```
 
-打开 `$HOME/sound-demo` 对比两版 WAV，并查看测量结果 `verification.json`。每次运行请使用新的输出目录。需要指定解释器时运行 `./setup.ps1 -Python '<python.exe 的完整路径>'`。已有同名技能时先保留本地修改，避免重复安装。
+打开 `$HOME/sound-demo/compare.html` 对比两版混音和单独的卡扣声，在 `verification.json` 查看测量结果。每次运行请使用新的输出目录。需要指定解释器时运行 `./setup.ps1 -Python '<python.exe 的完整路径>'`。已有同名技能时先保留本地修改，避免重复安装。
 
 在 Codex 中输入 `$sound-master` 或直接叫「沈律」。如果没有显示，重启 Codex 并核对[技能目录](https://developers.openai.com/codex/skills/)。只阅读[制作指南](#制作指南)无需安装 Python 工具。
 
@@ -59,6 +66,15 @@ Set-Location -LiteralPath $skill
 | `stems/` | 所有整轨从同一起点播放。整轨和单条片段选一套，避免叠音。 |
 | `cues.csv` · `manifest.json` | 核对素材入点、时间线位置和混音测量值。 |
 | `recipe.json` | 调整参数后重新渲染。外发前检查里面的绝对素材路径。 |
+| `review/` · `fx_manifest.json` | 设置 `fx_tracks` 后可对比基础声、全混和纯音效，向工程单独追加音效分组。 |
+
+若剪辑单包含 `fx_tracks`，可继续在同一目录执行以下命令。试听页按相对路径读取 WAV，请把页面和音频保留在同一盘内的对应位置。
+
+```powershell
+$p = './mix-01'
+./scripts/sound.ps1 compare "$p/review/base.wav" "$p/mix.wav" "$p/compare.html" --fx "$p/review/fx.wav" --cue 1.5 '卡扣' --lang zh
+./scripts/sound.ps1 resolve "$p/fx_manifest.json" --mode clips
+```
 
 ## 制作指南
 
@@ -79,6 +95,6 @@ Set-Location -LiteralPath $skill
 
 ## 验证与许可
 
-运行 `./.venv/Scripts/python.exe -m unittest discover -s tests` 检查节拍检测与模拟达芬奇工程。运行 `./scripts/sound.ps1 doctor` 查看 FFmpeg 和滤镜。交付前请在实际工程里核对声音落点。
+运行 `./.venv/Scripts/python.exe -m unittest discover -s tests` 检查节拍、起音对帧、声像移动、音效包、试听页生成与模拟达芬奇落轨。运行 `./scripts/sound.ps1 doctor` 查看 FFmpeg 和滤镜。交付前请在实际工程里核对声音落点。
 
 [MIT 许可证](LICENSE) · © 2027 luyaolum-code。第三方工具和模型权重按各自的许可证使用。
