@@ -23,3 +23,5 @@ separation.json
 cues.csv
 .DS_Store
 Thumbs.db
+sound-demo/
+demo-output/

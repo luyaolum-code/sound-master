@@ -1,42 +1,84 @@
-# 声音大师 · 沈律
+![Sound Master · 声音大师 沈律](assets/cover.jpg)
 
-面向影视剪辑的中文 Codex 技能。可以先审听画面和同期声，确定配乐与拟音的落点，再用本地脚本制作可编辑的分轨包。适用于运动、汽车、产品广告和预告片。
+<p align="center">
+  <strong>English</strong> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a> &nbsp; / &nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="#listen-at-frame-50">A/B demo</a> &nbsp;·&nbsp;
+  <a href="https://github.com/luyaolum-code/sound-master/releases">Releases</a> &nbsp;·&nbsp; <a href="LICENSE">MIT</a>
+</p>
 
-> 沈律，帮我把这条 25 帧的广告做成声音小样。保留演员的呼吸，第 50 帧听见卡扣，环境声在这一瞬间让开。给我单条声音、从片头对齐的分轨和试听总混，先别改工程。
+# Sound Master for Codex
 
-## 安装
+**Plan a score, sync Foley to picture, and hand off editable audio to DaVinci Resolve.** Sound Master combines an English and Chinese editing guide with local tools for beat detection, loudness measurement and multitrack rendering.
 
-将仓库根目录作为 `sound-master` 技能目录，确保 `SKILL.md` 直接位于该目录下。下面的 PowerShell 示例适用于有仓库读取权限、已安装 Git 和 Python 的 Windows 环境。已有同名技能请先保留旧版，避免覆盖本机配置。
+> **Try it in Codex**<br>
+> $sound-master — Keep the skier’s breathing audible. Let the ski edge hit the snow before the drums return. Give me the cue points, a listening mix and separate tracks. Leave the timeline alone.
+
+## Listen at frame 50
+
+A latch clicks two seconds into a five-second shot. Can you make the click clearer without turning it up?
+
+| | A · Original bed | B · Ducked bed |
+| --- | --- | --- |
+| Latch onset at 25 fps | Frame 50 · 2.000 s | Frame 50 · 2.000 s |
+| Latch audio | Identical | Identical |
+| Room tone at contact | Unchanged | −4.5 dB |
+| Listen | `baseline/mix.wav` | `ducked/mix.wav` |
+
+[Download the A/B demo from Releases](https://github.com/luyaolum-code/sound-master/releases/latest) or run the [example](examples/demo.py) below. Listen for the short dip around the click. Both versions use the same synthetic test signals. The script checks the first audible sample of the latch, compares the two latch stems and measures the change in the room tone.
+
+## Quick start
+
+For a first install on Windows, use PowerShell, Git and Python 3.10+ with `venv`. The setup script creates a local `.venv`, installs NumPy and an FFmpeg binary via `imageio-ffmpeg`, then checks the audio tools. The demo runs offline after setup. It needs no recording, model download or Resolve session.
 
 ```powershell
-$skill = "$HOME/.codex/skills/sound-master"
+$skill = "$HOME/.agents/skills/sound-master"
 git clone https://github.com/luyaolum-code/sound-master.git $skill
 Set-Location -LiteralPath $skill
-python -m venv .venv
-$env:SHENLV_PYTHON = "$skill/.venv/Scripts/python.exe"
-& $env:SHENLV_PYTHON -m pip install -r requirements.txt
-& ./scripts/sound.ps1 doctor
+./setup.ps1
+./scripts/sound.ps1 demo "$HOME/sound-demo"
 ```
 
-需要 Python 3.10 或更新版本、NumPy 和 FFmpeg。将 FFmpeg 加入 PATH 或用 `SHENLV_FFMPEG` 指定可执行文件。示例环境变量仅作用于当前进程，后续可激活该虚拟环境或在运行前设置解释器路径。真峰值与响度需要 loudnorm 滤镜，保调变速需要 rubberband。使用 `doctor` 查看滤镜检测结果。
+Choose a new output folder for each run. Open `$HOME/sound-demo` to compare the WAVs and read `verification.json`. To select a specific Python, run `./setup.ps1 -Python '<path to python.exe>'`. If you already have this skill, keep one installation and preserve your local changes before updating.
 
-在 Codex 中用 `$sound-master` 或「沈律」调用。单独阅读[声音设计](references/design.md)、[配乐重剪](references/scoring.md)和[混音复听](references/mixing.md)不依赖本地音频工具。
+Use `$sound-master` in Codex. If it does not appear, restart Codex and check the [skill discovery paths](https://developers.openai.com/codex/skills/). The [editing guides](#field-guides) work without the Python setup.
 
-## 常用操作
+## Work with your own cut
+
+Run these commands from the skill directory. Replace the example paths with your own media and a [cue sheet](references/en/tools.md). The last command validates the package offline.
 
 ```powershell
-& ./scripts/sound.ps1 inspect ./音乐.wav --fps 25 --out ./节拍.json
-& ./scripts/sound.ps1 render ./剪辑单.json ./声音_01
-& ./scripts/sound.ps1 resolve ./声音_01/manifest.json --mode clips
-& $env:SHENLV_PYTHON -m unittest discover -s tests
+./scripts/sound.ps1 inspect ./score.wav --fps 25 --out ./beats.json
+./scripts/sound.ps1 render ./cues.json ./mix-01
+./scripts/sound.ps1 resolve ./mix-01/manifest.json --mode clips
 ```
 
-[剪辑单示例与完整参数](references/tools.md)涵盖变速、均衡、淡化与音量包络。输出为 48 kHz、24 位立体声 WAV。将独立片段按清单定位，或把整轨从同一起点播放。总混用于核对，勿同时叠放。输出目录必须是新目录。节拍估算适用于稳定速度的音乐，关键动作请按实际起音复核。
+| Output | How to use it |
+| --- | --- |
+| `mix.wav` | Audition the full cue sheet in stereo at 48 kHz, 24 bit. |
+| `clips/` | Move individual cues at their assigned frame positions. Overlaps get extra lanes. |
+| `stems/` | Align every stem at the same start. Play these **or** the clips to avoid doubling. |
+| `cues.csv` · `manifest.json` | Review source in-points, timeline positions and measured mix levels. |
+| `recipe.json` | Revise and re-render locally. Check absolute media paths before sharing. |
 
-## 可选组件
+## Field guides
 
-- **Sound** 用于生成原创器乐、环境声和音效。需要宿主提供 `audiogen:generate-audio`。可独立使用已有的本地音频。协作剪辑技能 `edit-master` 另行安装。
-- **四轨分离** 需要兼容的 PyTorch 和 torchaudio。可用 `SHENLV_SEPARATE_PYTHON` 指向独立解释器。将 [PyTorch 提供的 Hybrid Demucs 权重](https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt) 放到 `~/.cache/sound-master/models/hdemucs_high_trained.pt`。运行目录可改用 `SHENLV_RUNTIME`，脚本会校验模型。详见[分离说明](references/separate.md)。
-- **DaVinci Resolve** 的本地脚本连接适用于 Windows。参见[预检与落轨](references/resolve.md)。默认只做离线预检。执行写入会创建时间线副本并使用共享媒体池，不会自动保存。仓库的接口测试使用模拟工程，实际操作仍需核对副本和落点。
+| Editorial question | Guide |
+| --- | --- |
+| Where should the score start, build and fall away? | [Scoring and music edits](references/en/scoring.md) |
+| Which sound sells the weight of a landing? | [Foley and perspective](references/en/design.md) |
+| How do I keep a voice clear without losing momentum? | [Mix review](references/en/mixing.md) |
+| Where is the transient relative to the nearest frame? | [Analysis and cue sheets](references/en/tools.md) |
+| Can I lower the drums while keeping the bass? | [Four-stem separation](references/en/separate.md) |
+| How do I preserve the original cut? | [Resolve preflight and placement](references/en/resolve.md) |
 
-仓库只包含技能、文档、脚本和离线测试。媒体文件、模型、第三方运行环境与用户工程均需另行准备。外发渲染包前检查 recipe.json 中的绝对素材路径。
+## Optional integrations
+
+- **Sound** generates original instrumental music, ambience and effects when the host provides `audiogen:generate-audio`. The local scripts work with existing recordings.
+- **Hybrid Demucs** requires a compatible PyTorch and torchaudio environment plus [model weights](https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt). Separation is an estimate. Check for bleed and damaged transients.
+- **DaVinci Resolve** requires the Windows scripting interface for live work. Writing needs both `--live` and `--apply` and targets a duplicate timeline. The media pool is shared. Effects rendered into WAVs are baked in. Audition the result in Fairlight.
+
+## Verification and license
+
+Run `./.venv/Scripts/python.exe -m unittest discover -s tests` for the beat detector and simulated Resolve tests. Use `./scripts/sound.ps1 doctor` to check FFmpeg and its filters. Verify audio placement on the actual project before delivery.
+
+[MIT License](LICENSE) · © 2027 luyaolum-code. Third-party tools and model weights retain their own licenses.
