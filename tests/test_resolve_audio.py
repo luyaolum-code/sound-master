@@ -22,6 +22,8 @@ class Item:
         with wave.open(str(self.path), "rb") as f:
             return self.GetStart() + f.getnframes()/1920
     def GetTrackTypeAndIndex(self): return ["audio", self.spec["trackIndex"]]
+    def GetClipEnabled(self): return True
+    def GetLeftOffset(self, sub=True): return 0
     def GetMediaPoolItem(self): return Media(self.path)
 
 
@@ -45,7 +47,7 @@ class Timeline:
     def GetTrackCount(self, t): return len(self.names)
     def GetTrackName(self, t, i): return self.names[i]
     def GetTrackSubType(self, t, i): return "stereo"
-    def GetIsTrackEnabled(self, t, i): return True
+    def GetIsTrackEnabled(self, t, i): return self.project.active is self
     def GetIsTrackLocked(self, t, i): return False
     def DuplicateTimeline(self, name):
         copy = Timeline(self.project, name)
@@ -69,6 +71,8 @@ class Fake:
         self.drift = False
         self.change_target = False
         self.writes = 0
+        self.imports = []
+        self.saves = []
     def GetCurrentProject(self): return self
     def GetName(self): return "测试"
     def GetUniqueId(self): return "P1"
@@ -79,11 +83,16 @@ class Fake:
         self.active = t
         return True
     def IsRenderingInProgress(self): return False
+    def SaveProject(self):
+        self.saves.append((self.active.GetName(), self.writes))
+        return True
     def GetMediaPool(self): return self
     def ImportMedia(self, info):
+        assert all(isinstance(p, str) and Path(p).is_absolute() for p in info)
+        self.imports.append(info)
         if self.change_target:
             self.active = self.timelines[0]
-        return [Media(info[0]["FilePath"])]
+        return [Media(path) for path in reversed(info)]
     def AppendToTimeline(self, info):
         spec = info[0]
         assert spec["mediaType"] == 2 and self.active is not self.timelines[0]
@@ -129,6 +138,9 @@ class TestBridge(unittest.TestCase):
         self.assertEqual(self.command()["status"], "offline_ok")
         self.assertEqual(self.command("--mode", "stems")["tracks"], {"SL · 雪": 1})
         self.assertRaises(ValueError, self.command, "--apply")
+        self.assertRaises(ValueError, self.command, "--save")
+        self.assertRaises(ValueError, self.command, *self.args, "--save")
+        self.assertFalse(self.p.saves)
 
     def test_fractional(self):
         self.doc.update(fps="30000/1001", clips=[self.doc["clips"][0]])
@@ -156,9 +168,72 @@ class TestBridge(unittest.TestCase):
         self.assertEqual([x.GetStart() for x in self.p.active.tracks[2]], [90038, 90040])
         self.assertEqual(self.p.active.tracks[3][0].GetEnd(), 90041)
         self.assertEqual(self.p.writes, 3)
+        self.assertEqual(len(self.p.imports), 1)
+        self.assertEqual(len(self.p.imports[0]), 2)
+        self.assertEqual([Path(x.path).name for x in self.p.active.tracks[2]], ["雪.wav", "雪.wav"])
+        self.assertEqual(Path(self.p.active.tracks[3][0].path).name, "扣.wav")
+        self.assertFalse(self.p.saves)
+        self.assertNotIn("project_saved", result)
         self.p.active = self.p.timelines[0]
         self.assertRaises(ValueError, self.command, *self.args, "--apply")
         self.assertEqual(len(self.p.timelines), 2)
+
+    def test_save_only_after_verification(self):
+        result = self.command(*self.args, "--apply", "--save")
+        self.assertTrue(result["project_saved"])
+        self.assertEqual(self.p.saves, [("声音版", 3)])
+        self.assertTrue(result["source"]["audio"][0]["enabled"])
+        self.assertEqual(self.p.active.GetName(), "声音版")
+        self.assertRaises(ValueError, bridge.snapshot, self.p, self.p.timelines[0])
+
+    def test_save_failure(self):
+        with patch.object(self.p, "SaveProject", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "保存未成功"):
+                self.command(*self.args, "--apply", "--save")
+        self.assertEqual(self.p.writes, 3)
+
+    def test_incorrect_or_incomplete_import(self):
+        a, b, c = [Media(str(self.root / (x + ".wav"))) for x in ("雪", "扣", "整")]
+        for returned in ([a], [a, a], [b, c]):
+            self.p = Fake()
+            with self.subTest(returned=returned), patch.object(self.p, "ImportMedia", return_value=returned):
+                self.assertRaises(RuntimeError, self.command, *self.args, "--apply", "--save")
+                self.assertEqual(self.p.writes, 0)
+                self.assertFalse(self.p.saves)
+
+    def test_abort_on_bad_placement(self):
+        for method, result in [("GetTrackTypeAndIndex", ["audio", 1]), ("GetClipEnabled", False),
+                               ("GetMediaPoolItem", Media(str(self.root / "扣.wav"))),
+                               ("GetLeftOffset", 1)]:
+            self.p = Fake()
+            with self.subTest(method=method), patch.object(Item, method, return_value=result):
+                self.assertRaises(RuntimeError, self.command, *self.args, "--apply", "--save")
+                self.assertEqual(self.p.writes, 1)
+                self.assertFalse(self.p.saves)
+
+    def test_recheck_source_while_active(self):
+        select = self.p.SetCurrentTimeline
+        def source_changed(t):
+            if t is self.p.timelines[0]:
+                t.names[1] = "外部变更"
+            return select(t)
+        with patch.object(self.p, "SetCurrentTimeline", side_effect=source_changed):
+            with self.assertRaisesRegex(RuntimeError, "原时间线边界或音轨结构发生变化"):
+                self.command(*self.args, "--apply", "--save")
+        self.assertEqual(self.p.active.GetName(), "声音版")
+        self.assertFalse(self.p.saves)
+
+    def test_recheck_placement_before_save(self):
+        select = self.p.SetCurrentTimeline
+        def relink(t):
+            if self.p.writes and t is not self.p.timelines[0]:
+                t.tracks[2][0].path = str(self.root / "扣.wav")
+            return select(t)
+        with patch.object(self.p, "SetCurrentTimeline", side_effect=relink):
+            with self.assertRaisesRegex(RuntimeError, "回读素材不符"):
+                self.command(*self.args, "--apply", "--save")
+        self.assertEqual(self.p.writes, 3)
+        self.assertFalse(self.p.saves)
 
     def test_identity(self):
         for flag in ["--project", "--timeline", "--timeline-id", "--copy"]:
