@@ -85,6 +85,9 @@ def connect():
 
 
 def snapshot(project, tl):
+    # Some Resolve versions return False for every track on inactive timelines.
+    current = project.GetCurrentTimeline()
+    check(current and current.GetUniqueId() == tl.GetUniqueId(), "只能检查当前活动时间线")
     settings = tl.GetSettings()
     sr = settings.get("timelineSampleRate") or project.GetSettings().get("timelineSampleRate")
     return dict(project=project.GetName(), project_id=project.GetUniqueId(),
@@ -115,14 +118,37 @@ def target_check(args, project, info, fps, frames, tracks):
     check(not any(t.casefold() in existing for t in tracks), "已存在同名声音轨，避免重复铺轨")
 
 
-def apply_plan(manager, project, source, info, copy_name, tracks):
+def media_path(clip):
+    value = clip.GetClipProperty("File Path")
+    check(value and Path(value).is_absolute(), "媒体池未返回有效的绝对路径")
+    return Path(value).resolve(strict=True)
+
+
+def import_wavs(pool, tracks):
+    # Resolve can return clips in a different order. One WAV can be used many times.
+    paths = {path for parts in tracks.values() for _, _, path in parts}
+    result = pool.ImportMedia([str(path) for path in sorted(paths)])
+    check(result and len(result) == len(paths), "媒体池导入数量不符")
+    media = {}
+    ids = set()
+    for clip in result:
+        path, media_id = media_path(clip), clip.GetUniqueId()
+        check(path in paths and path not in media and media_id and media_id not in ids,
+              f"导入的媒体路径或 ID 错误或重复 · {path}")
+        media[path] = clip
+        ids.add(media_id)
+    return media
+
+
+def apply_plan(manager, project, source, info, copy_name, tracks, save=False):
     def active(uid):
         p = manager.GetCurrentProject()
-        check(p and p.GetUniqueId() == info["project_id"] and p.GetCurrentTimeline()
-              and p.GetCurrentTimeline().GetUniqueId() == uid, "当前工程或时间线发生切换")
+        check(p and p.GetUniqueId() == info["project_id"], "当前工程发生切换")
+        current = p.GetCurrentTimeline()
+        check(current and current.GetUniqueId() == uid, "当前时间线发生切换")
+        check(not p.IsRenderingInProgress(), "工程正在渲染")
 
     active(info["timeline_id"])
-    check(not project.IsRenderingInProgress(), "工程正在渲染")
     copy = source.DuplicateTimeline(copy_name)
     check(copy and copy.GetName() == copy_name, "无法确认新副本")
     uid = copy.GetUniqueId()
@@ -134,18 +160,23 @@ def apply_plan(manager, project, source, info, copy_name, tracks):
     before = snapshot(project, copy)
     check(all(before[k] == info[k] for k in ("fps", "sample_rate", "start", "end", "audio")),
           "副本参数与源时间线不符")
-    pool, media = project.GetMediaPool(), {}
+    pool = project.GetMediaPool()
+    active(uid)
+    media = import_wavs(pool, tracks)
     base = info["start"]
     first = len(info["audio"]) + 1
     tolerance = float(rate(info["fps"]) / 48000) + 1e-6
 
     def verify(item, row, index):
         start, length, path = row
-        check(list(item.GetTrackTypeAndIndex()) == ["audio", index] and
+        actual = item.GetMediaPoolItem()
+        check(actual and actual.GetUniqueId() == media[path].GetUniqueId()
+              and media_path(actual) == path, f"回读素材不符 · A{index} · {path.name}")
+        check(item.GetClipEnabled() and list(item.GetTrackTypeAndIndex()) == ["audio", index] and
+              abs(item.GetLeftOffset(True)) <= tolerance and
               abs(item.GetStart(True) - (base + start)) <= tolerance and
-              abs(item.GetEnd(True) - (base + start + length)) <= tolerance and
-              item.GetMediaPoolItem().GetUniqueId() == media[path].GetUniqueId(),
-              f"读回轨位、帧位或素材不符 · A{index} · {path.name}")
+              abs(item.GetEnd(True) - (base + start + length)) <= tolerance,
+              f"回读启用状态、轨位或帧位不符 · A{index} · {path.name}")
 
     for i, (name, parts) in enumerate(tracks.items(), first):
         active(uid)
@@ -155,14 +186,7 @@ def apply_plan(manager, project, source, info, copy_name, tracks):
         check(copy.SetTrackName("audio", i, name) and copy.GetTrackName("audio", i) == name,
               f"轨道命名失败 · A{i}")
         for row in parts:
-            start, length, path = row
-            active(uid)
-            if path not in media:
-                result = pool.ImportMedia([{"FilePath": str(path)}])
-                check(result and len(result) == 1 and result[0].GetUniqueId()
-                      and Path(result[0].GetClipProperty("File Path")).resolve() == path,
-                      f"导入失败或媒体路径不符 · {path}")
-                media[path] = result[0]
+            start, _, path = row
             active(uid)
             # Each WAV is already trimmed. Use its full source range, preserving fractional ends.
             items = pool.AppendToTimeline([dict(mediaPoolItem=media[path], mediaType=2,
@@ -170,16 +194,30 @@ def apply_plan(manager, project, source, info, copy_name, tracks):
             check(items and len(items) == 1, f"落轨失败 · {path}")
             verify(items[0], row, i)
     active(uid)
+    # Check the source while it is active, then verify the copy again before saving.
+    check(project.SetCurrentTimeline(source), "无法切回原时间线核对")
+    try:
+        active(info["timeline_id"])
+        check(snapshot(project, source) == info, "原时间线边界或音轨结构发生变化")
+    finally:
+        active(info["timeline_id"])
+        check(project.SetCurrentTimeline(copy), "无法切回声音副本")
+    active(uid)
     for i, (name, parts) in enumerate(tracks.items(), first):
         items = sorted(copy.GetItemListInTrack("audio", i), key=lambda x: x.GetStart(True))
-        check(copy.GetTrackName("audio", i) == name and len(items) == len(parts),
+        check(copy.GetTrackName("audio", i) == name and len(items) == len(parts)
+              and copy.GetIsTrackEnabled("audio", i) and copy.GetTrackSubType("audio", i) == "stereo",
               f"A{i} 回读异常")
         for item, row in zip(items, parts):
             verify(item, row, i)
     final = snapshot(project, copy)
-    check(snapshot(project, source) == info and final["start"] == base
-          and final["end"] == info["end"] and final["audio"][:first-1] == info["audio"]
+    check(final["timeline"] == copy_name and final["timeline_id"] == uid
+          and all(final[k] == info[k] for k in ("project_id", "fps", "sample_rate", "start", "end", "start_tc"))
+          and final["audio"][:first-1] == info["audio"]
           and len(final["audio"]) == first - 1 + len(tracks), "时间线边界或轨道结构发生变化")
+    active(uid)
+    if save:
+        check(manager.SaveProject(), "已核对副本，但工程保存未成功")
     return final
 
 
@@ -191,9 +229,12 @@ def main():
     p.add_argument("--offset", type=int, default=0, help="Frames from timeline start · 离时间线首帧的偏移")
     for flag in ("inspect", "live", "apply"):
         p.add_argument("--" + flag, action="store_true")
+    p.add_argument("--save", action="store_true",
+                   help="Save the project after verified placement · 仅在 --live --apply 核查通过后保存工程")
     for key in ("project", "timeline", "timeline-id", "copy"):
         p.add_argument("--" + key)
     args = p.parse_args()
+    check(not args.save or (args.live and args.apply), "--save 必须配合 --live --apply")
     if args.inspect:
         check(not (args.manifest or args.live or args.apply), "--inspect 单独使用")
         return snapshot(*connect()[1:])
@@ -211,10 +252,12 @@ def main():
         report.update(status="live_ok", source=info, target=args.copy)
         if args.apply:
             try:
-                report["result"] = apply_plan(manager, project, source, info, args.copy, tracks)
+                report["result"] = apply_plan(manager, project, source, info, args.copy, tracks, args.save)
             except Exception as exc:
                 raise RuntimeError(f"{exc}。副本或媒体池可能已有改动，先读回核对，勿直接重跑") from exc
             report["status"] = "placed_and_checked"
+            if args.save:
+                report["project_saved"] = True
     return report
 
 

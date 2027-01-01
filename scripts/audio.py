@@ -132,7 +132,7 @@ def doctor():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Sound Master · 声音大师。sound.ps1 also supports demo, resolve, separate.")
+    parser = argparse.ArgumentParser(description="Sound Master · 声音大师。sound.ps1 also supports demo, compare, resolve, separate.")
     cmds = parser.add_subparsers(dest="action", required=True)
     cmds.add_parser("doctor", help="Check dependencies · 检查本机音频工具")
     probe = cmds.add_parser("inspect", help="Measure one audio stream · 分析音频或视频")

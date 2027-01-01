@@ -10,6 +10,8 @@ if ($action -eq 'separate') {
     if ($env:SHENLV_SEPARATE_PYTHON) { $pythonPath = $env:SHENLV_SEPARATE_PYTHON }
 } elseif ($action -eq 'resolve') {
     $entry = Join-Path $PSScriptRoot 'resolve_audio.py'
+} elseif ($action -eq 'compare') {
+    $entry = Join-Path $PSScriptRoot 'compare.py'
 } elseif ($action -eq 'demo') {
     $entry = Join-Path $root 'examples\demo.py'
 }
@@ -49,7 +51,7 @@ try {
     }
     if ($action -eq 'separate') {
         & $pythonPath -I -B -X utf8 $entry @remaining
-    } elseif ($action -in @('resolve', 'demo')) {
+    } elseif ($action -in @('resolve', 'compare', 'demo')) {
         & $pythonPath -B -s -X utf8 $entry @remaining
     } else {
         & $pythonPath -B -s -X utf8 $entry @args
